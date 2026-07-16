@@ -1,7 +1,7 @@
 (() => {
 /**
  * Andy Stats Clock
- * v1.0.8 Beta
+ * v1.0.8
  * ------------------------------------------------------------------
  * Developed by: Andreas ("AndyBonde") with some help from AI :).
  *
@@ -20,7 +20,7 @@
  */
   const CARD_TAG = "andy-stats-clock";
   const EDITOR_TAG = "andy-stats-clock-editor";
-  const VERSION = "v1.0.8 Beta"
+  const VERSION = "v1.0.8"
 
   console.info(
     `%c Andy Stats Clock %c ${VERSION} loaded `,
