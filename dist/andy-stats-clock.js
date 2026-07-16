@@ -1,7 +1,7 @@
-(() => {
+﻿(() => {
 /**
  * Andy Stats Clock
- * v1.0.8
+ * v1.0.9
  * ------------------------------------------------------------------
  * Developed by: Andreas ("AndyBonde") with some help from AI :).
  *
@@ -20,7 +20,7 @@
  */
   const CARD_TAG = "andy-stats-clock";
   const EDITOR_TAG = "andy-stats-clock-editor";
-  const VERSION = "v1.0.8"
+  const VERSION = "v1.0.9"
 
   console.info(
     `%c Andy Stats Clock %c ${VERSION} loaded `,
@@ -241,15 +241,15 @@ const fireEvent = (node, type, detail, options) => {
     return sliced;
   };
 
-  // Om vi har data för ett helt dygn (eller multiplar av 24)
-  // tolkar vi det som tidslinje över dygnet (t.ex. Nordpool, Tibber,
-  // 24h-förbrukning, 96 x 15-min osv).
+  // Om vi har data fÃ¶r ett helt dygn (eller multiplar av 24)
+  // tolkar vi det som tidslinje Ã¶ver dygnet (t.ex. Nordpool, Tibber,
+  // 24h-fÃ¶rbrukning, 96 x 15-min osv).
   if (len >= 24 && len % 24 === 0) {
-    const itemsPerHour = len / 24; // 1 = timvärden, 4 = 15-min, osv
-    const hour = getSystemHour(); // 0–23
+    const itemsPerHour = len / 24; // 1 = timvÃ¤rden, 4 = 15-min, osv
+    const hour = getSystemHour(); // 0â€“23
     const isPm = hour >= 12;
 
-    const startHour = isPm ? 12 : 0;   // 00–11 eller 12–23
+    const startHour = isPm ? 12 : 0;   // 00â€“11 eller 12â€“23
     const endHour = isPm ? 24 : 12;
 
     const startIndex = startHour * itemsPerHour;
@@ -258,7 +258,7 @@ const fireEvent = (node, type, detail, options) => {
     return sliceWithMeta(values, startIndex, endIndex);
   }
 
-  // Annars: generisk historik – visa de senaste 12 värdena (upp till nu)
+  // Annars: generisk historik â€“ visa de senaste 12 vÃ¤rdena (upp till nu)
   if (len > 12) {
     return sliceWithMeta(values, len - 12, len);
   }
@@ -446,7 +446,7 @@ const fireEvent = (node, type, detail, options) => {
         if (!config) throw new Error("Configuration is required");
         this._config = deepMerge(StatsClockDefaultConfig, config);
 
-        // Backwards compatibility: copy old sweeper → hour_sweeper
+        // Backwards compatibility: copy old sweeper â†’ hour_sweeper
         if (config.sweeper && !config.hour_sweeper) {
           this._config.hour_sweeper = deepMerge(
             this._config.hour_sweeper || {},
@@ -1787,12 +1787,12 @@ _buildLayerData(cfg, hass) {
   if (!span) span = 360;
 
   if (mode === "12h") {
-    // Default-vinklarna är gjorda för 24 segment.
-    // För 12h måste vi rotera ca ett halvt 24h-segment (7.5°)
-    // så att 12/6 hamnar exakt upp/ner.
+    // Default-vinklarna Ã¤r gjorda fÃ¶r 24 segment.
+    // FÃ¶r 12h mÃ¥ste vi rotera ca ett halvt 24h-segment (7.5Â°)
+    // sÃ¥ att 12/6 hamnar exakt upp/ner.
     const step12 = span / 12;
     const step24 = span / 24;
-    const rotationFix = step12 / 2 - step24 / 2; // ≈ 7.5°
+    const rotationFix = step12 / 2 - step24 / 2; // â‰ˆ 7.5Â°
     const adjustedStart = 0; //startCfg - rotationFix;
 
     return {
@@ -1823,12 +1823,12 @@ _getClockGeometryLabels(cfg) {
   if (!span) span = 360;
 
   if (mode === "12h") {
-    // Default-vinklarna är gjorda för 24 segment.
-    // För 12h måste vi rotera ca ett halvt 24h-segment (7.5°)
-    // så att 12/6 hamnar exakt upp/ner.
+    // Default-vinklarna Ã¤r gjorda fÃ¶r 24 segment.
+    // FÃ¶r 12h mÃ¥ste vi rotera ca ett halvt 24h-segment (7.5Â°)
+    // sÃ¥ att 12/6 hamnar exakt upp/ner.
     const step12 = span / 12;
     const step24 = span / 24;
-    const rotationFix = step12 / 2 - step24 / 2; // ≈ 7.5°
+    const rotationFix = step12 / 2 - step24 / 2; // â‰ˆ 7.5Â°
     const adjustedStart = startCfg - rotationFix;
 
     return {
@@ -1880,7 +1880,12 @@ _getClockGeometryLabels(cfg) {
         const span = geom.span;
         const segments = segmentCount || n;
         const step = span / segments;
-        const baseStart = 0; //geom.start;
+        // Array values normally start at midnight. Rolling 24-hour arrays may
+        // start at the current hour; start_hour keeps their clock position aligned.
+        const configuredStartHour = Number(lc && lc.start_hour);
+        const startHour = Number.isFinite(configuredStartHour) ? configuredStartHour : 0;
+        const hoursOnDial = geom.mode === "12h" ? 12 : 24;
+        const baseStart = geom.start + (startHour * span) / hoursOnDial;
 
         let segs = "";
 
@@ -2159,7 +2164,11 @@ _getClockGeometryLabels(cfg) {
         const span = geom.span;
         const segments = layer.segmentCount || n;
         const step = span / segments;
-        const angleCenter = geom.start + step * (idx + 0.5);
+        const configuredStartHour = Number(layer && layer.cfg && layer.cfg.start_hour);
+        const startHour = Number.isFinite(configuredStartHour) ? configuredStartHour : 0;
+        const hoursOnDial = geom.mode === "12h" ? 12 : 24;
+        const angleCenter =
+          geom.start + (startHour * span) / hoursOnDial + step * (idx + 0.5);
 
         const offset = radiusOffset != null ? Number(radiusOffset) : 2;
         const rDot = layer.rOuter + offset;
@@ -2185,7 +2194,7 @@ _getClockGeometryLabels(cfg) {
 
         const size = fontSize != null ? Number(fontSize) : 3;
 
-        // Outline is configured per-layer (Layer → Stats markers). We also allow an optional
+        // Outline is configured per-layer (Layer â†’ Stats markers). We also allow an optional
         // global default under General, but the layer config takes precedence.
         const layerSm = layer && layer.cfg && layer.cfg.stats_markers ? layer.cfg.stats_markers : {};
         const generalSm = cfg && cfg.general && cfg.general.stats_markers ? cfg.general.stats_markers : {};
@@ -2352,7 +2361,7 @@ _renderHourLabelsSvg(cfg, r) {
 
         const now = new Date();
         const minutes = now.getMinutes() + now.getSeconds() / 60;
-        const t = minutes / 60; // 0..1 över timmen
+        const t = minutes / 60; // 0..1 Ã¶ver timmen
 
         const geom = this._getClockGeometry(cfg);
         const span = geom.span;
@@ -2676,6 +2685,75 @@ _renderHourLabelsSvg(cfg, r) {
   // EDITOR (VISUAL)
   // ----------------------------------------------------------
 
+  const INPUT_TAG = "andy-stats-clock-input";
+  if (!customElements.get(INPUT_TAG)) {
+    class AndyStatsClockInput extends HTMLElement {
+      constructor() {
+        super();
+        this._value = "";
+        this._props = {};
+        this.attachShadow({ mode: "open" });
+      }
+
+      connectedCallback() {
+        if (this._input) return;
+        if (!customElements.get("ha-input") && !customElements.get("ha-textfield")) {
+          Promise.race([
+            customElements.whenDefined("ha-input").then(() => "ha-input"),
+            customElements.whenDefined("ha-textfield").then(() => "ha-textfield"),
+          ]).then(() => this._mountInput());
+          return;
+        }
+        this._mountInput();
+      }
+
+      _mountInput() {
+        if (this._input || !this.isConnected) return;
+        const tag = customElements.get("ha-input") ? "ha-input" : "ha-textfield";
+        const input = document.createElement(tag);
+        this._input = input;
+        Array.from(this.attributes).forEach((attr) => input.setAttribute(attr.name, attr.value));
+        Object.entries(this._props).forEach(([key, value]) => { input[key] = value; });
+        input.value = this._value;
+
+        ["input", "change", "value-changed"].forEach((eventName) => {
+          input.addEventListener(eventName, (e) => {
+            e.stopPropagation();
+            this.dispatchEvent(new CustomEvent(eventName, {
+              detail: eventName === "value-changed" ? { value: input.value } : undefined,
+              bubbles: true,
+              composed: true,
+            }));
+          });
+        });
+
+        const style = document.createElement("style");
+        style.textContent = `:host{display:block;min-width:0}ha-input,ha-textfield{width:100%;min-width:0}`;
+        this.shadowRoot.append(style, input);
+      }
+
+      set value(value) {
+        this._value = value == null ? "" : String(value);
+        if (this._input && this._input.value !== this._value) this._input.value = this._value;
+      }
+      get value() { return this._input ? this._input.value : this._value; }
+
+      _setProp(key, value) {
+        this._props[key] = value;
+        if (this._input) this._input[key] = value;
+      }
+    }
+
+    ["label", "placeholder", "type", "min", "max", "step", "inputMode", "hint", "helperText"]
+      .forEach((prop) => Object.defineProperty(AndyStatsClockInput.prototype, prop, {
+        configurable: true,
+        get() { return this._input ? this._input[prop] : this._props[prop]; },
+        set(value) { this._setProp(prop, value); },
+      }));
+
+    customElements.define(INPUT_TAG, AndyStatsClockInput);
+  }
+
   if (!customElements.get(EDITOR_TAG)) {
     const LitBase =
       customElements.get("hui-masonry-view") ||
@@ -2801,6 +2879,29 @@ _renderHourLabelsSvg(cfg, r) {
         return m ? m[0] : "#ffffff";
       }
 
+      _renderColorTextField(label, value, onInput) {
+        const current = value == null ? "" : String(value);
+        const handleInput = (e) => onInput(e.detail?.value ?? e.target?.value ?? "");
+        if (customElements.get("ha-input")) {
+          return html`
+            <ha-input
+              .label=${label}
+              .value=${current}
+              .placeholder=${"#RRGGBB"}
+              @input=${handleInput}
+            ></ha-input>
+          `;
+        }
+        return html`
+          <andy-stats-clock-input
+            .label=${label}
+            .value=${current}
+            .placeholder=${"#RRGGBB"}
+            @input=${handleInput}
+          ></andy-stats-clock-input>
+        `;
+      }
+
       _mkEntityControl(label, value, onChange) {
         const stop = (e) => e.stopPropagation();
         const hasSelector = !!customElements.get("ha-selector");
@@ -2909,14 +3010,12 @@ _renderHourLabelsSvg(cfg, r) {
             justify-content: space-between;
             align-items: center;
             margin-bottom: 8px;
-            padding: 6px 10px;
-            border-radius: 8px;
-            background: linear-gradient(
-              90deg,
-              rgba(74, 20, 140, 0.28),
-              rgba(106, 27, 154, 0.18)
-            );
-            border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.2));
+            padding: 8px 10px;
+            border-radius: 12px;
+            background: color-mix(in srgb, var(--warning-color, #ff9800) 22%, transparent);
+            border: 1px solid color-mix(in srgb, var(--warning-color, #ff9800) 55%, transparent);
+            color: var(--primary-text-color);
+            letter-spacing: .2px;
           }
           .section-header {
             font-weight: 600;
@@ -2939,6 +3038,8 @@ _renderHourLabelsSvg(cfg, r) {
             margin-top: 2px;
           }
           ha-textfield,
+          ha-input,
+          andy-stats-clock-input,
           ha-selector,
           ha-entity-picker,
           ha-icon-picker {
@@ -2948,8 +3049,17 @@ _renderHourLabelsSvg(cfg, r) {
           .color-group {
             display: flex;
             align-items: center;
-            gap: 4px;
-            flex: 1 1 180px;
+            gap: 8px;
+            flex: 1 1 260px;
+            min-width: 0;
+          }
+          .color-group ha-input,
+          .color-group ha-textfield,
+          .color-group andy-stats-clock-input {
+            min-width: 190px;
+            flex: 1 1 190px;
+            font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+            text-transform: uppercase;
           }
           .color-input {
             width: 36px;
@@ -3034,6 +3144,24 @@ _renderHourLabelsSvg(cfg, r) {
           ha-switch {
             margin-right: 4px;
           }
+          .badgeSupport {
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.08);
+            background: rgba(0,0,0,0.18);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 6px;
+          }
+          .badgeSupportTitle { font-weight: 800; }
+          .badgeSupportText { font-size: 13px; opacity: .9; line-height: 1.35; }
+          .badgeSupportActions { display: flex; }
+          .badgeSupportImgLink img {
+            display: block;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+          }
         `;
       }
 
@@ -3047,14 +3175,14 @@ _renderHourLabelsSvg(cfg, r) {
         return html`
           <div class="section">
             <div class="section-header-bar">
-              <div class="section-header">General</div>
+              <div class="section-header">Andy Stats Clock</div>
               <div class="section-header-right">${VERSION}</div>
             </div>
             <div class="row-inline">
               <ha-selector
                 .hass=${this.hass}
                 .label=${"Clock mode"}
-                .selector=${{ select: { options: [{ value: "24h", label: "24h" }, { value: "12h", label: "12h" }] } }}
+                .selector=${{ select: { mode: "dropdown", options: [{ value: "24h", label: "24h" }, { value: "12h", label: "12h" }] } }}
                 .value=${cfg.clock_mode || "24h"}
                 @value-changed=${(e) =>
                   this._updateRoot("clock_mode", e.detail.value || "24h")}
@@ -3080,30 +3208,30 @@ _renderHourLabelsSvg(cfg, r) {
 
 
             <div class="row-inline">
-              <ha-textfield
+              <andy-stats-clock-input
                 type="number"
                 label="Base radius"
                 .value=${cfg.radius ?? 45}
                 @input=${(e) =>
                   this._updateRoot("radius", Number(e.target.value))}
-              ></ha-textfield>
-              <ha-textfield
+              ></andy-stats-clock-input>
+              <andy-stats-clock-input
                 type="number"
                 label="Layer gap"
                 step="0.1"
                 .value=${cfg.layer_gap ?? 2}
                 @input=${(e) =>
                   this._updateRoot("layer_gap", Number(e.target.value))}
-              ></ha-textfield>
+              ></andy-stats-clock-input>
             </div>
 
             <div class="row-inline">
-              <ha-textfield
+              <andy-stats-clock-input
                 label="Background CSS"
                 .value=${cfg.style.background || ""}
                 @input=${(e) =>
                   this._updateStyle("background", e.target.value)}
-              ></ha-textfield>
+              ></andy-stats-clock-input>
             </div>
 
             <div class="row-inline" style="margin-top:4px;">
@@ -3125,32 +3253,32 @@ _renderHourLabelsSvg(cfg, r) {
                   @input=${(e) => this._updateHub("color", e.target.value)}
                   @click=${this._stopPropagation}
                 />
-                <ha-textfield
-                  label="Hub color"
-                  .value=${(cfg.hub && cfg.hub.color) || ""}
-                  @input=${(e) => this._updateHub("color", e.target.value)}
-                ></ha-textfield>
+                ${this._renderColorTextField(
+                  "Hub color (HEX)",
+                  (cfg.hub && cfg.hub.color) || "",
+                  (value) => this._updateHub("color", value)
+                )}
               </div>
 
-              <ha-textfield
+              <andy-stats-clock-input
                 type="number"
                 label="Hub radius"
                 step="0.1"
                 .value=${(cfg.hub && cfg.hub.radius) ?? 2.3}
                 @input=${(e) =>
                   this._updateHub("radius", Number(e.target.value))}
-              ></ha-textfield>
+              ></andy-stats-clock-input>
 
-              <ha-textfield
+              <andy-stats-clock-input
                 type="number"
                 label="Hub opacity (0-1)"
                 step="0.1"
                 .value=${(cfg.hub && cfg.hub.opacity) ?? 1}
                 @input=${(e) =>
                   this._updateHub("opacity", Number(e.target.value))}
-              ></ha-textfield>
+              ></andy-stats-clock-input>
               
-              <ha-textfield
+              <andy-stats-clock-input
                 type="number"
                 step="0.01"
                 min="0.1"
@@ -3159,7 +3287,7 @@ _renderHourLabelsSvg(cfg, r) {
                 .value=${cfg.scale ?? 1}
                 @input=${(e) =>
                   this._updateRoot("scale", Number(e.target.value))}
-              ></ha-textfield>
+              ></andy-stats-clock-input>
               
               
               
@@ -3230,6 +3358,29 @@ _renderHourLabelsSvg(cfg, r) {
               : bottomLayers.map((cl, idx) =>
                   this._renderBottomLayerEditor(cl, idx, this._expandedBottomIndex === idx)
                 )}
+          </div>
+
+          <div class="badgeSupport">
+            <div class="badgeSupportTitle">&#9749; Support the project</div>
+            <div class="badgeSupportText">
+              I&rsquo;m a Home Automation enthusiast who spends late nights building custom cards and tools for Home Assistant.
+              If you enjoy my work or use any of my cards, your support helps me keep improving and maintaining everything.
+            </div>
+            <div class="badgeSupportActions">
+              <a
+                class="badgeSupportImgLink"
+                href="https://www.buymeacoffee.com/AndyBonde"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Buy me a coffee"
+              >
+                <img
+                  src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png"
+                  width="140"
+                  alt="Buy me a coffee"
+                />
+              </a>
+            </div>
           </div>
         `;
       }
@@ -3314,15 +3465,14 @@ _renderHourLabelsSvg(cfg, r) {
                   this._updateHourSweeper("color", e.target.value)}
                 @click=${this._stopPropagation}
               />
-              <ha-textfield
-                label="Hour hand color"
-                .value=${sw.color || ""}
-                @input=${(e) =>
-                  this._updateHourSweeper("color", e.target.value)}
-              ></ha-textfield>
+              ${this._renderColorTextField(
+                "Hour hand color (HEX)",
+                sw.color || "",
+                (value) => this._updateHourSweeper("color", value)
+              )}
             </div>
             
-            <ha-textfield
+            <andy-stats-clock-input
   type="number"
   label="Hour hand length (scale)"
   step="0.05"
@@ -3332,26 +3482,26 @@ _renderHourLabelsSvg(cfg, r) {
       "length_scale",
       Number(e.target.value)
     )}
-></ha-textfield>
+></andy-stats-clock-input>
 
-            <ha-textfield
+            <andy-stats-clock-input
               type="number"
               label="Hour hand width"
               step="0.1"
               .value=${sw.width ?? 1.5}
               @input=${(e) =>
                 this._updateHourSweeper("width", Number(e.target.value))}
-            ></ha-textfield>
+            ></andy-stats-clock-input>
             
 
-            <ha-textfield
+            <andy-stats-clock-input
               type="number"
               label="Hour hand opacity (0-1)"
               step="0.1"
               .value=${sw.opacity ?? 1}
               @input=${(e) =>
                 this._updateHourSweeper("opacity", Number(e.target.value))}
-            ></ha-textfield>
+            ></andy-stats-clock-input>
           </div>
           
         <div class="row-inline">
@@ -3362,7 +3512,7 @@ _renderHourLabelsSvg(cfg, r) {
                 this._updateHourSweeper("show_dash", e.target.checked)}
             ></ha-switch>
           </ha-formfield>
-          <ha-textfield
+          <andy-stats-clock-input
             type="number"
             label="Hour tip radius"
             step="0.1"
@@ -3372,7 +3522,7 @@ _renderHourLabelsSvg(cfg, r) {
                 "dash_radius",
                 Number(e.target.value)
               )}
-          ></ha-textfield>
+          ></andy-stats-clock-input>
         </div>
 
 
@@ -3405,15 +3555,14 @@ _renderHourLabelsSvg(cfg, r) {
                   this._updateMinuteSweeper("color", e.target.value)}
                 @click=${this._stopPropagation}
               />
-              <ha-textfield
-                label="Minute hand color"
-                .value=${sw.color || ""}
-                @input=${(e) =>
-                  this._updateMinuteSweeper("color", e.target.value)}
-              ></ha-textfield>
+              ${this._renderColorTextField(
+                "Minute hand color (HEX)",
+                sw.color || "",
+                (value) => this._updateMinuteSweeper("color", value)
+              )}
             </div>
             
-            <ha-textfield
+            <andy-stats-clock-input
   type="number"
   label="Minute hand length (scale)"
   step="0.05"
@@ -3423,12 +3572,12 @@ _renderHourLabelsSvg(cfg, r) {
       "length_scale",
       Number(e.target.value)
     )}
-></ha-textfield>
+></andy-stats-clock-input>
 
             
             
 
-            <ha-textfield
+            <andy-stats-clock-input
               type="number"
               label="Minute hand width"
               step="0.1"
@@ -3438,9 +3587,9 @@ _renderHourLabelsSvg(cfg, r) {
                   "width",
                   Number(e.target.value)
                 )}
-            ></ha-textfield>
+            ></andy-stats-clock-input>
 
-            <ha-textfield
+            <andy-stats-clock-input
               type="number"
               label="Minute hand opacity (0-1)"
               step="0.1"
@@ -3450,7 +3599,7 @@ _renderHourLabelsSvg(cfg, r) {
                   "opacity",
                   Number(e.target.value)
                 )}
-            ></ha-textfield>
+            ></andy-stats-clock-input>
           </div>
           
         <div class="row-inline">
@@ -3461,7 +3610,7 @@ _renderHourLabelsSvg(cfg, r) {
                 this._updateMinuteSweeper("show_dash", e.target.checked)}
             ></ha-switch>
           </ha-formfield>
-          <ha-textfield
+          <andy-stats-clock-input
             type="number"
             label="Minute tip radius"
             step="0.1"
@@ -3471,7 +3620,7 @@ _renderHourLabelsSvg(cfg, r) {
                 "dash_radius",
                 Number(e.target.value)
               )}
-          ></ha-textfield>
+          ></andy-stats-clock-input>
         </div>
 
         `;
@@ -3502,15 +3651,14 @@ _renderHourLabelsSvg(cfg, r) {
                   this._updateSecondSweeper("color", e.target.value)}
                 @click=${this._stopPropagation}
               />
-              <ha-textfield
-                label="Second hand color"
-                .value=${sw.color || ""}
-                @input=${(e) =>
-                  this._updateSecondSweeper("color", e.target.value)}
-              ></ha-textfield>
+              ${this._renderColorTextField(
+                "Second hand color (HEX)",
+                sw.color || "",
+                (value) => this._updateSecondSweeper("color", value)
+              )}
             </div>
             
-            <ha-textfield
+            <andy-stats-clock-input
                 type="number"
                 label="Second hand length (scale)"
                 step="0.05"
@@ -3520,11 +3668,11 @@ _renderHourLabelsSvg(cfg, r) {
                     "length_scale",
                     Number(e.target.value)
                 )}
-            ></ha-textfield>
+            ></andy-stats-clock-input>
 
             
 
-            <ha-textfield
+            <andy-stats-clock-input
               type="number"
               label="Second hand width"
               step="0.1"
@@ -3534,9 +3682,9 @@ _renderHourLabelsSvg(cfg, r) {
                   "width",
                   Number(e.target.value)
                 )}
-            ></ha-textfield>
+            ></andy-stats-clock-input>
 
-            <ha-textfield
+            <andy-stats-clock-input
               type="number"
               label="Second hand opacity (0-1)"
               step="0.1"
@@ -3546,7 +3694,7 @@ _renderHourLabelsSvg(cfg, r) {
                   "opacity",
                   Number(e.target.value)
                 )}
-            ></ha-textfield>
+            ></andy-stats-clock-input>
           </div>
           
         <div class="row-inline">
@@ -3557,7 +3705,7 @@ _renderHourLabelsSvg(cfg, r) {
                 this._updateSecondSweeper("show_dash", e.target.checked)}
             ></ha-switch>
           </ha-formfield>
-          <ha-textfield
+          <andy-stats-clock-input
             type="number"
             label="Second tip radius"
             step="0.1"
@@ -3567,7 +3715,7 @@ _renderHourLabelsSvg(cfg, r) {
                 "dash_radius",
                 Number(e.target.value)
               )}
-          ></ha-textfield>
+          ></andy-stats-clock-input>
         </div>
 
           
@@ -3680,9 +3828,12 @@ _renderHourLabelsSvg(cfg, r) {
             color_to: "#ea5455",
           };
         }
+        const normalizedNumber =
+          typeof value === "string" ? Number(value.trim().replace(",", ".")) : Number(value);
+        if ((field === "from" || field === "to") && !Number.isFinite(normalizedNumber)) return;
         intervals[intIdx] = {
           ...intervals[intIdx],
-          [field]: field === "from" || field === "to" ? Number(value) : value,
+          [field]: field === "from" || field === "to" ? normalizedNumber : value,
         };
         layer.intervals = intervals;
         layers[layerIdx] = layer;
@@ -3718,7 +3869,7 @@ _renderHourLabelsSvg(cfg, r) {
               <div class="layer-header-title">
                 <span class="layer-header-main">${layer.name || "Layer"}</span>
                 <span class="layer-header-sub">
-                  ID: ${layer.id || "-"} • Type: ${layer.type || "price"}
+                  ID: ${layer.id || "-"} â€¢ Type: ${layer.type || "price"}
                 </span>
               </div>
               <div class="header-buttons" @click=${this._stopPropagation}>
@@ -3751,18 +3902,18 @@ _renderHourLabelsSvg(cfg, r) {
               ? html``
               : html`
                   <div class="row-inline">
-                    <ha-textfield
+                    <andy-stats-clock-input
                       label="Layer name"
                       .value=${layer.name || ""}
                       @input=${(e) =>
                         this._updateLayer(idx, "name", e.target.value)}
-                    ></ha-textfield>
-                    <ha-textfield
+                    ></andy-stats-clock-input>
+                    <andy-stats-clock-input
                       label="ID"
                       .value=${layer.id || ""}
                       @input=${(e) =>
                         this._updateLayer(idx, "id", e.target.value)}
-                    ></ha-textfield>
+                    ></andy-stats-clock-input>
                   </div>
 
                   ${this._inlinePreviewKey === `ring:${layer.id || idx}` && this._inlinePreviewText ? html`
@@ -3775,7 +3926,7 @@ _renderHourLabelsSvg(cfg, r) {
                     <ha-selector
                       .hass=${this.hass}
                       .label=${"Layer type"}
-                      .selector=${{ select: { options: [{ value: "price", label: "Electricity price" }, { value: "consumption", label: "Consumption" }, { value: "history", label: "Generic history" }] } }}
+                      .selector=${{ select: { mode: "dropdown", options: [{ value: "price", label: "Electricity price" }, { value: "consumption", label: "Consumption" }, { value: "history", label: "Generic history" }] } }}
                       .value=${layer.type || "price"}
                       @value-changed=${(e) =>
                         this._updateLayer(idx, "type", e.detail.value || "price")}
@@ -3808,25 +3959,25 @@ _renderHourLabelsSvg(cfg, r) {
                     <ha-selector
                       .hass=${this.hass}
                       .label=${"Value source"}
-                      .selector=${{ select: { options: [{ value: "array", label: "Array attribute (Nordpool/Tibber)" }, { value: "history", label: "History/helper (array, JSON or attribute)" }] } }}
+                      .selector=${{ select: { mode: "dropdown", options: [{ value: "array", label: "Array attribute (Nordpool/Tibber)" }, { value: "history", label: "History/helper (array, JSON or attribute)" }] } }}
                       .value=${layer.price_source || "array"}
                       @value-changed=${(e) =>
                         this._updateLayer(idx, "price_source", e.detail.value || "array")}
                     ></ha-selector>
 
-                    <ha-textfield
+                    <andy-stats-clock-input
                       label="Attribute (for array / history)"
                       .value=${layer.attribute || "today"}
                       @input=${(e) =>
                         this._updateLayer(idx, "attribute", e.target.value)}
-                    ></ha-textfield>
+                    ></andy-stats-clock-input>
 
-                    <ha-textfield
+                    <andy-stats-clock-input
                       label="Value path (if objects)"
                       .value=${layer.value_path || "value"}
                       @input=${(e) =>
                         this._updateLayer(idx, "value_path", e.target.value)}
-                    ></ha-textfield>
+                    ></andy-stats-clock-input>
                   </div>
 
                   ${(layer.price_source === "history" || layer.type === "consumption" || layer.type === "history")
@@ -3837,7 +3988,7 @@ _renderHourLabelsSvg(cfg, r) {
                               <ha-selector
                                 .hass=${this.hass}
                                 .label=${"History day"}
-                                .selector=${{ select: { options: [{ value: "0", label: "Today" }, { value: "1", label: "Yesterday" }] } }}
+                                .selector=${{ select: { mode: "dropdown", options: [{ value: "0", label: "Today" }, { value: "1", label: "Yesterday" }] } }}
                                 .value=${String(layer.day_offset ?? 0)}
                                 @value-changed=${(e) =>
                                   this._updateLayer(idx, "day_offset", Number(e.detail.value || 0))}
@@ -3854,6 +4005,29 @@ _renderHourLabelsSvg(cfg, r) {
                     Value path: property inside each array item (e.g. <code>value</code>).
                   </div>
 
+                  <div class="row-inline" style="margin-top:4px;">
+                    <andy-stats-clock-input
+                      type="number"
+                      min="0"
+                      max="23.99"
+                      step="0.25"
+                      inputmode="decimal"
+                      label="First value hour (0-23.99)"
+                      .value=${layer.start_hour ?? 0}
+                      @input=${(e) => {
+                        const parsed = Number(String(e.target.value).trim().replace(",", "."));
+                        if (Number.isFinite(parsed)) {
+                          this._updateLayer(idx, "start_hour", ((parsed % 24) + 24) % 24);
+                        }
+                      }}
+                    ></andy-stats-clock-input>
+                  </div>
+                  <div class="small">
+                    Use 0 when the first array value is midnight. For a rolling
+                    24-hour array, enter the hour represented by its first value;
+                    the ring then keeps 00:00 at the top.
+                  </div>
+
                   ${(
                     layer.price_source === "history" ||
                     layer.type === "consumption" ||
@@ -3862,7 +4036,7 @@ _renderHourLabelsSvg(cfg, r) {
                     ? html`
                         <div class="small" style="margin-top:8px; font-weight:600;">Multi-day comparison</div>
                         <div class="row-inline">
-                          <ha-textfield
+                          <andy-stats-clock-input
                             type="number"
                             min="1"
                             max="7"
@@ -3875,7 +4049,7 @@ _renderHourLabelsSvg(cfg, r) {
                                 "days",
                                 e.target.value === "" ? 1 : Math.max(1, Math.min(7, Math.floor(Number(e.target.value))))
                               )}
-                          ></ha-textfield>
+                          ></andy-stats-clock-input>
                         </div>
                         <div class="small">
                           Set to more than 1 to show multiple concentric rings (one per day).
@@ -3900,7 +4074,7 @@ _renderHourLabelsSvg(cfg, r) {
                               ${layer.day_fade !== false
                                 ? html`
                                     <div class="row-inline">
-                                      <ha-textfield
+                                      <andy-stats-clock-input
                                         type="number"
                                         step="0.05"
                                         min="0"
@@ -3913,7 +4087,7 @@ _renderHourLabelsSvg(cfg, r) {
                                             "day_fade_step",
                                             Number(e.target.value)
                                           )}
-                                      ></ha-textfield>
+                                      ></andy-stats-clock-input>
                                     </div>
                                   `
                                 : html``}
@@ -3937,7 +4111,7 @@ _renderHourLabelsSvg(cfg, r) {
                                       <ha-selector
                                         .hass=${this.hass}
                                         .label=${"Label format"}
-                                        .selector=${{ select: { options: [{ value: "relative", label: "Relative (Today, Yesterday, 2d ago)" }, { value: "date", label: "Date (Jan 15)" }] } }}
+                                        .selector=${{ select: { mode: "dropdown", options: [{ value: "relative", label: "Relative (Today, Yesterday, 2d ago)" }, { value: "date", label: "Date (Jan 15)" }] } }}
                                         .value=${layer.day_label_format || "relative"}
                                         @value-changed=${(e) =>
                                           this._updateLayer(idx, "day_label_format", e.detail.value || "relative")}
@@ -3945,7 +4119,7 @@ _renderHourLabelsSvg(cfg, r) {
                                       <ha-selector
                                         .hass=${this.hass}
                                         .label=${"Label position"}
-                                        .selector=${{ select: { options: [{ value: "right", label: "Right" }, { value: "left", label: "Left" }, { value: "top", label: "Top" }, { value: "bottom", label: "Bottom" }] } }}
+                                        .selector=${{ select: { mode: "dropdown", options: [{ value: "right", label: "Right" }, { value: "left", label: "Left" }, { value: "top", label: "Top" }, { value: "bottom", label: "Bottom" }] } }}
                                         .value=${layer.day_label_position || "right"}
                                         @value-changed=${(e) =>
                                           this._updateLayer(idx, "day_label_position", e.detail.value || "right")}
@@ -4002,7 +4176,7 @@ _renderHourLabelsSvg(cfg, r) {
                               ${layer.fade_previous_day === true
                                 ? html`
                                     <div class="row-inline">
-                                      <ha-textfield
+                                      <andy-stats-clock-input
                                         type="number"
                                         step="0.01"
                                         min="0"
@@ -4015,7 +4189,7 @@ _renderHourLabelsSvg(cfg, r) {
                                             "fade_previous_day_opacity",
                                             Number(e.target.value)
                                           )}
-                                      ></ha-textfield>
+                                      ></andy-stats-clock-input>
                                     </div>
                                   `
                                 : html``}
@@ -4027,14 +4201,14 @@ _renderHourLabelsSvg(cfg, r) {
                   
 
                   <div class="row-inline" style="margin-top:4px;">
-                    <ha-textfield
+                    <andy-stats-clock-input
                       type="number"
                       label="Radius"
                       .value=${layer.radius ?? this._config.radius ?? 45}
                       @input=${(e) =>
                         this._updateLayer(idx, "radius", Number(e.target.value))}
-                    ></ha-textfield>
-                    <ha-textfield
+                    ></andy-stats-clock-input>
+                    <andy-stats-clock-input
                       type="number"
                       step="0.1"
                       label="Thickness"
@@ -4045,8 +4219,8 @@ _renderHourLabelsSvg(cfg, r) {
                           "thickness",
                           Number(e.target.value)
                         )}
-                    ></ha-textfield>
-                    <ha-textfield
+                    ></andy-stats-clock-input>
+                    <andy-stats-clock-input
                       type="number"
                       label="Opacity (0-1)"
                       step="0.1"
@@ -4057,8 +4231,8 @@ _renderHourLabelsSvg(cfg, r) {
                           "opacity",
                           Number(e.target.value)
                         )}
-                    ></ha-textfield>
-                    <ha-textfield
+                    ></andy-stats-clock-input>
+                    <andy-stats-clock-input
                       type="number"
                       step="1"
                       label="Segment count (optional)"
@@ -4071,7 +4245,7 @@ _renderHourLabelsSvg(cfg, r) {
                             ? null
                             : Number(e.target.value)
                         )}
-                    ></ha-textfield>
+                    ></andy-stats-clock-input>
                   </div>
                   <div class="small">
                     Segment count:
@@ -4085,7 +4259,7 @@ _renderHourLabelsSvg(cfg, r) {
                     <ha-selector
                       .hass=${this.hass}
                       .label=${"Color mode"}
-                      .selector=${{ select: { options: [{ value: "intervals", label: "Intervals (value-based gradients)" }, { value: "gradient", label: "Single gradient (min-max)" }] } }}
+                      .selector=${{ select: { mode: "dropdown", options: [{ value: "intervals", label: "Intervals (value-based gradients)" }, { value: "gradient", label: "Single gradient (min-max)" }] } }}
                       .value=${layer.color_mode || "intervals"}
                       @value-changed=${(e) =>
                         this._updateLayer(idx, "color_mode", e.detail.value || "intervals")}
@@ -4111,17 +4285,11 @@ _renderHourLabelsSvg(cfg, r) {
                                 )}
                               @click=${this._stopPropagation}
                             />
-                            <ha-textfield
-                              label="Gradient from"
-                              .value=${(layer.gradient && layer.gradient.from) ||
-                              ""}
-                              @input=${(e) =>
-                                this._updateLayerGradient(
-                                  idx,
-                                  "from",
-                                  e.target.value
-                                )}
-                            ></ha-textfield>
+                            ${this._renderColorTextField(
+                              "Gradient from (HEX)",
+                              (layer.gradient && layer.gradient.from) || "",
+                              (value) => this._updateLayerGradient(idx, "from", value)
+                            )}
                           </div>
 
                           <div class="color-group">
@@ -4140,33 +4308,28 @@ _renderHourLabelsSvg(cfg, r) {
                                 )}
                               @click=${this._stopPropagation}
                             />
-                            <ha-textfield
-                              label="Gradient to"
-                              .value=${(layer.gradient && layer.gradient.to) ||
-                              ""}
-                              @input=${(e) =>
-                                this._updateLayerGradient(
-                                  idx,
-                                  "to",
-                                  e.target.value
-                                )}
-                            ></ha-textfield>
+                            ${this._renderColorTextField(
+                              "Gradient to (HEX)",
+                              (layer.gradient && layer.gradient.to) || "",
+                              (value) => this._updateLayerGradient(idx, "to", value)
+                            )}
                           </div>
                         </div>
                       `
                     : html`
                         <div class="small">
-                          Intervals are based on actual value (e.g. öre/kWh).
+                          Intervals are based on actual value (e.g. Ã¶re/kWh).
                           The gradient runs inside each interval.
                         </div>
                         ${intervals.map(
                           (intv, intIdx) => html`
                             <div class="interval-block">
                               <div class="row-inline">
-                                <ha-textfield
+                                <andy-stats-clock-input
                                   type="number"
                                   label="From"
-                                  step="0.1"
+                                  step="0.01"
+                                  inputmode="decimal"
                                   .value=${intv.from ?? 0}
                                   @input=${(e) =>
                                     this._updateLayerIntervalField(
@@ -4175,10 +4338,11 @@ _renderHourLabelsSvg(cfg, r) {
                                       "from",
                                       e.target.value
                                     )}
-                                ></ha-textfield>
-                                <ha-textfield
+                                ></andy-stats-clock-input>
+                                <andy-stats-clock-input
                                   type="number"
-                                  step="0.1"
+                                  step="0.01"
+                                  inputmode="decimal"
                                   label="To"
                                   .value=${intv.to ?? 100}
                                   @input=${(e) =>
@@ -4188,7 +4352,7 @@ _renderHourLabelsSvg(cfg, r) {
                                       "to",
                                       e.target.value
                                     )}
-                                ></ha-textfield>
+                                ></andy-stats-clock-input>
                               </div>
                               <div class="row-inline">
                                 <div class="color-group">
@@ -4207,17 +4371,13 @@ _renderHourLabelsSvg(cfg, r) {
                                       )}
                                     @click=${this._stopPropagation}
                                   />
-                                  <ha-textfield
-                                    label="Color from"
-                                    .value=${intv.color_from || ""}
-                                    @input=${(e) =>
-                                      this._updateLayerIntervalField(
-                                        idx,
-                                        intIdx,
-                                        "color_from",
-                                        e.target.value
-                                      )}
-                                  ></ha-textfield>
+                                  ${this._renderColorTextField(
+                                    "Color from (HEX)",
+                                    intv.color_from || "",
+                                    (value) => this._updateLayerIntervalField(
+                                      idx, intIdx, "color_from", value
+                                    )
+                                  )}
                                 </div>
                                 <div class="color-group">
                                   <input
@@ -4235,17 +4395,13 @@ _renderHourLabelsSvg(cfg, r) {
                                       )}
                                     @click=${this._stopPropagation}
                                   />
-                                  <ha-textfield
-                                    label="Color to"
-                                    .value=${intv.color_to || ""}
-                                    @input=${(e) =>
-                                      this._updateLayerIntervalField(
-                                        idx,
-                                        intIdx,
-                                        "color_to",
-                                        e.target.value
-                                      )}
-                                  ></ha-textfield>
+                                  ${this._renderColorTextField(
+                                    "Color to (HEX)",
+                                    intv.color_to || "",
+                                    (value) => this._updateLayerIntervalField(
+                                      idx, intIdx, "color_to", value
+                                    )
+                                  )}
                                 </div>
                               </div>
                               <mwc-button
@@ -4337,7 +4493,7 @@ _renderHourLabelsSvg(cfg, r) {
 
 
                   <div class="row-inline">
-                    <ha-textfield
+                    <andy-stats-clock-input
                       label="Label for min badge"
                       .value=${sm.min_label ?? ""}
                       @input=${(e) =>
@@ -4346,8 +4502,8 @@ _renderHourLabelsSvg(cfg, r) {
                           "min_label",
                           e.target.value
                         )}
-                    ></ha-textfield>
-                    <ha-textfield
+                    ></andy-stats-clock-input>
+                    <andy-stats-clock-input
                       label="Label for max badge"
                       .value=${sm.max_label ?? ""}
                       @input=${(e) =>
@@ -4356,8 +4512,8 @@ _renderHourLabelsSvg(cfg, r) {
                           "max_label",
                           e.target.value
                         )}
-                    ></ha-textfield>
-                    <ha-textfield
+                    ></andy-stats-clock-input>
+                    <andy-stats-clock-input
                       label="Label for avg badge"
                       .value=${sm.avg_label ?? ""}
                       @input=${(e) =>
@@ -4366,7 +4522,7 @@ _renderHourLabelsSvg(cfg, r) {
                           "avg_label",
                           e.target.value
                         )}
-                    ></ha-textfield>
+                    ></andy-stats-clock-input>
                   </div>
                   <div class="small">
                     Leave empty to show only value, or set e.g. "min", "max", "avg".
@@ -4388,19 +4544,14 @@ _renderHourLabelsSvg(cfg, r) {
                           )}
                         @click=${this._stopPropagation}
                       />
-                      <ha-textfield
-                        label="Badge color"
-                        .value=${sm.color || ""}
-                        @input=${(e) =>
-                          this._updateLayerStatsMarkers(
-                            idx,
-                            "color",
-                            e.target.value
-                          )}
-                      ></ha-textfield>
+                      ${this._renderColorTextField(
+                        "Badge color (HEX)",
+                        sm.color || "",
+                        (value) => this._updateLayerStatsMarkers(idx, "color", value)
+                      )}
                     </div>
 
-                    <ha-textfield
+                    <andy-stats-clock-input
                       type="number"
                       label="Badge font size (SVG units)"
                       step="0.1"
@@ -4411,9 +4562,9 @@ _renderHourLabelsSvg(cfg, r) {
                           "font_size",
                           Number(e.target.value)
                         )}
-                    ></ha-textfield>
+                    ></andy-stats-clock-input>
 
-                    <ha-textfield
+                    <andy-stats-clock-input
                       type="number"
                       label="Radius offset"
                       step="0.1"
@@ -4424,9 +4575,9 @@ _renderHourLabelsSvg(cfg, r) {
                           "radius_offset",
                           Number(e.target.value)
                         )}
-                    ></ha-textfield>
+                    ></andy-stats-clock-input>
 
-                    <ha-textfield
+                    <andy-stats-clock-input
                       type="number"
                       label="Decimals"
                       .value=${sm.decimals ?? 1}
@@ -4436,7 +4587,7 @@ _renderHourLabelsSvg(cfg, r) {
                           "decimals",
                           Number(e.target.value)
                         )}
-                    ></ha-textfield>
+                    ></andy-stats-clock-input>
                   </div>
                 `}
           </div>
@@ -4542,17 +4693,17 @@ _renderHourLabelsSvg(cfg, r) {
               ? html``
               : html`
                   <div class="row-inline">
-                    <ha-textfield
+                    <andy-stats-clock-input
                       label="ID"
                       .value=${cl.id || ""}
                       @input=${(e) =>
                         this._updateCenterLayer(idx, "id", e.target.value)}
-                    ></ha-textfield>
+                    ></andy-stats-clock-input>
 
                     <ha-selector
                       .hass=${this.hass}
                       .label=${"Type"}
-                      .selector=${{ select: { options: [{ value: "entity", label: "Entity" }, { value: "static", label: "Static text" }] } }}
+                      .selector=${{ select: { mode: "dropdown", options: [{ value: "entity", label: "Entity" }, { value: "static", label: "Static text" }] } }}
                       .value=${cl.type || "entity"}
                       @value-changed=${(e) =>
                         this._updateCenterLayer(idx, "type", e.detail.value || "entity")}
@@ -4567,7 +4718,7 @@ _renderHourLabelsSvg(cfg, r) {
                             id=${`center-entity-picker-${idx}`}
                           ></div>
 
-                          <ha-textfield
+                          <andy-stats-clock-input
                             label="Label template"
                             .value=${cl.label_template || "<state>"}
                             @input=${(e) =>
@@ -4576,11 +4727,11 @@ _renderHourLabelsSvg(cfg, r) {
                                 "label_template",
                                 e.target.value
                               )}
-                          ></ha-textfield>
+                          ></andy-stats-clock-input>
                         </div>
 
                         <div class="row-inline">
-                          <ha-textfield
+                          <andy-stats-clock-input
                             type="number"
                             label="Decimals for numeric state (empty = raw)"
                             .value=${cl.decimals ?? ""}
@@ -4590,7 +4741,7 @@ _renderHourLabelsSvg(cfg, r) {
                                 "decimals",
                                 e.target.value
                               )}
-                          ></ha-textfield>
+                          ></andy-stats-clock-input>
                         </div>
 
                         <div class="row-inline">
@@ -4618,7 +4769,7 @@ _renderHourLabelsSvg(cfg, r) {
                       `
                     : html`
                         <div class="row-inline">
-                          <ha-textfield
+                          <andy-stats-clock-input
                             label="Text"
                             .value=${cl.text || ""}
                             @input=${(e) =>
@@ -4627,12 +4778,12 @@ _renderHourLabelsSvg(cfg, r) {
                                 "text",
                                 e.target.value
                               )}
-                          ></ha-textfield>
+                          ></andy-stats-clock-input>
                         </div>
                       `}
 
                   <div class="row-inline">
-                    <ha-textfield
+                    <andy-stats-clock-input
                       type="number"
                       label="Top margin (px) (optional)"
                       .value=${cl.top_margin ?? ""}
@@ -4642,11 +4793,11 @@ _renderHourLabelsSvg(cfg, r) {
                           "top_margin",
                           e.target.value === "" ? "" : Number(e.target.value)
                         )}
-                    ></ha-textfield> 
+                    ></andy-stats-clock-input> 
 
 
 
-                    <ha-textfield
+                    <andy-stats-clock-input
                       type="number"
                       label="Font size (px)"
                       step="0.1"
@@ -4657,8 +4808,8 @@ _renderHourLabelsSvg(cfg, r) {
                           "font_size",
                           Number(e.target.value)
                         )}
-                    ></ha-textfield>
-                    <ha-textfield
+                    ></andy-stats-clock-input>
+                    <andy-stats-clock-input
                       label="Font weight"
                       .value=${cl.font_weight ?? 400}
                       @input=${(e) =>
@@ -4667,7 +4818,7 @@ _renderHourLabelsSvg(cfg, r) {
                           "font_weight",
                           e.target.value
                         )}
-                    ></ha-textfield>
+                    ></andy-stats-clock-input>
                     <div class="color-group">
                       <input
                         type="color"
@@ -4683,16 +4834,11 @@ _renderHourLabelsSvg(cfg, r) {
                           )}
                         @click=${this._stopPropagation}
                       />
-                      <ha-textfield
-                        label="Color"
-                        .value=${cl.color || ""}
-                        @input=${(e) =>
-                          this._updateCenterLayer(
-                            idx,
-                            "color",
-                            e.target.value
-                          )}
-                      ></ha-textfield>
+                      ${this._renderColorTextField(
+                        "Color (HEX)",
+                        cl.color || "",
+                        (value) => this._updateCenterLayer(idx, "color", value)
+                      )}
                     </div>
                   </div>
                 `}
@@ -4795,17 +4941,17 @@ _renderHourLabelsSvg(cfg, r) {
               ? html``
               : html`
                   <div class="row-inline">
-                    <ha-textfield
+                    <andy-stats-clock-input
                       label="ID"
                       .value=${cl.id || ""}
                       @input=${(e) =>
                         this._updateBottomLayer(idx, "id", e.target.value)}
-                    ></ha-textfield>
+                    ></andy-stats-clock-input>
 
                     <ha-selector
                       .hass=${this.hass}
                       .label=${"Type"}
-                      .selector=${{ select: { options: [{ value: "static", label: "Static text" }, { value: "entity", label: "Entity" }] } }}
+                      .selector=${{ select: { mode: "dropdown", options: [{ value: "static", label: "Static text" }, { value: "entity", label: "Entity" }] } }}
                       .value=${cl.type || "static"}
                       @value-changed=${(e) =>
                         this._updateBottomLayer(idx, "type", e.detail.value || "static")}
@@ -4820,7 +4966,7 @@ _renderHourLabelsSvg(cfg, r) {
                             id=${`bottom-entity-picker-${idx}`}
                           ></div>
 
-                          <ha-textfield
+                          <andy-stats-clock-input
                             label="Label template"
                             .value=${cl.label_template ||
                             "<name>: <state><unit>"}
@@ -4830,10 +4976,10 @@ _renderHourLabelsSvg(cfg, r) {
                                 "label_template",
                                 e.target.value
                               )}
-                          ></ha-textfield>
+                          ></andy-stats-clock-input>
                         </div>
                         <div class="row-inline">
-                          <ha-textfield
+                          <andy-stats-clock-input
                             type="number"
                             label="Decimals for numeric state (empty = raw)"
                             .value=${cl.decimals ?? ""}
@@ -4843,7 +4989,7 @@ _renderHourLabelsSvg(cfg, r) {
                                 "decimals",
                                 e.target.value
                               )}
-                          ></ha-textfield>
+                          ></andy-stats-clock-input>
                         </div>
                         <div class="row-inline">
                           <ha-formfield label="Show icon">
@@ -4870,7 +5016,7 @@ _renderHourLabelsSvg(cfg, r) {
                       `
                     : html`
                         <div class="row-inline">
-                          <ha-textfield
+                          <andy-stats-clock-input
                             label="Text"
                             .value=${cl.text || ""}
                             @input=${(e) =>
@@ -4879,12 +5025,12 @@ _renderHourLabelsSvg(cfg, r) {
                                 "text",
                                 e.target.value
                               )}
-                          ></ha-textfield>
+                          ></andy-stats-clock-input>
                         </div>
                       `}
 
                   <div class="row-inline">
-                    <ha-textfield
+                    <andy-stats-clock-input
                       type="number"
                       label="Font size (px)"
                       step="0.1"
@@ -4895,8 +5041,8 @@ _renderHourLabelsSvg(cfg, r) {
                           "font_size",
                           Number(e.target.value)
                         )}
-                    ></ha-textfield>
-                    <ha-textfield
+                    ></andy-stats-clock-input>
+                    <andy-stats-clock-input
                       label="Font weight"
                       .value=${cl.font_weight ?? 400}
                       @input=${(e) =>
@@ -4905,7 +5051,7 @@ _renderHourLabelsSvg(cfg, r) {
                           "font_weight",
                           e.target.value
                         )}
-                    ></ha-textfield>
+                    ></andy-stats-clock-input>
                     <div class="color-group">
                       <input
                         type="color"
@@ -4921,16 +5067,11 @@ _renderHourLabelsSvg(cfg, r) {
                           )}
                         @click=${this._stopPropagation}
                       />
-                      <ha-textfield
-                        label="Color"
-                        .value=${cl.color || ""}
-                        @input=${(e) =>
-                          this._updateBottomLayer(
-                            idx,
-                            "color",
-                            e.target.value
-                          )}
-                      ></ha-textfield>
+                      ${this._renderColorTextField(
+                        "Color (HEX)",
+                        cl.color || "",
+                        (value) => this._updateBottomLayer(idx, "color", value)
+                      )}
                     </div>
                   </div>
                 `}
@@ -4960,3 +5101,4 @@ _renderHourLabelsSvg(cfg, r) {
     customElements.define(EDITOR_TAG, AndyStatsClockEditor);
   }
 })();
+
