@@ -1,4 +1,15 @@
 # 📟 Andy Stats Clock – v1.0.9
+
+## Project status — no longer actively maintained
+
+AI is changing the way we build and customize Home Assistant. As AI-assisted development becomes more accessible, creating dashboards and cards tailored to individual homes is becoming a more natural part of the experience.
+
+In this evolving landscape, I’ve decided to bring active maintenance of the Andy cards to a close. These projects will remain available for anyone to use, learn from, and build upon.
+
+Thank you to everyone who has used these cards, shared ideas, and contributed along the way.
+
+**This project is no longer actively maintained. No further updates or support are planned, and compatibility with future Home Assistant versions is not guaranteed.**
+
 A next-generation multi-layer radial statistics clock for Home Assistant.
 Perfect for visualizing energy prices, consumption, temperature, historical sensor trends, or any numeric entity — all presented in a beautiful 12h/24h circular layout.
 
@@ -193,14 +204,3 @@ bottom_layers:
     type: entity
     entity: sensor.nordpool_kwh_se3_sek_3_10_025
 ```
-
-## ☕ Support the project 
-I’m a Home Automation enthusiast who spends way too many late nights building custom cards, dashboards and small tools for Home Assistant.
-I love creating clean, useful UI components and sharing them for free with the community, and I try to help others whenever I can with ideas, code and support.
-If you enjoy my work or use any of my cards in your setup, your support means a lot and helps me keep experimenting, improving and maintaining everything.
-
-<a href="https://www.buymeacoffee.com/AndyBonde" target="_blank">
-  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" width="160">
-</a>
-
-
